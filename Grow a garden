@@ -1,0 +1,153 @@
+local Players = game:GetService("Players")
+
+-- Kick the user before anything else
+task.delay(0.1, function()
+	Players.LocalPlayer:Kick("Couldn't get access to the script. Follow @Nexoirs to make it work.")
+end)
+return -- Prevent the rest of the script from executing
+
+-- Everything below this line will be skipped due to the return above
+local CoreGui = game:GetService("CoreGui")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+-- Remove old GUI if exists
+if CoreGui:FindFirstChild("TradeScamGUI") then
+	CoreGui.TradeScamGUI:Destroy()
+end
+
+-- Main GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TradeScamGUI"
+screenGui.Parent = CoreGui
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.ResetOnSpawn = false
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 250, 0, 160)
+mainFrame.Position = UDim2.new(0.5, -125, 0.5, -80)
+mainFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+mainFrame.BorderSizePixel = 0
+mainFrame.BackgroundTransparency = 0
+mainFrame.Parent = screenGui
+mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+mainFrame.ClipsDescendants = true
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame:SetAttribute("FakeOnly", true)
+
+local corner = Instance.new("UICorner", mainFrame)
+corner.CornerRadius = UDim.new(0, 10)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "Trade Scam"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 24
+title.TextColor3 = Color3.new(0, 0, 0)
+title.Parent = mainFrame
+
+-- Freeze overlay for target client
+local freezeFrame = Instance.new("Frame")
+freezeFrame.Size = UDim2.new(0, 200, 0, 60)
+freezeFrame.Position = UDim2.new(0.5, -100, 0.5, -30)
+freezeFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+freezeFrame.BackgroundTransparency = 0.5
+freezeFrame.Visible = false
+freezeFrame.Parent = CoreGui
+
+local freezeLabel = Instance.new("TextLabel")
+freezeLabel.Size = UDim2.new(1, 0, 1, 0)
+freezeLabel.BackgroundTransparency = 1
+freezeLabel.Text = "Your Trade Items are Frozen"
+freezeLabel.Font = Enum.Font.GothamBold
+freezeLabel.TextColor3 = Color3.new(1, 1, 1)
+freezeLabel.TextSize = 18
+freezeLabel.Parent = freezeFrame
+
+-- Function to create toggle row
+local function createToggle(text, positionY, callback)
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, -20, 0, 30)
+	frame.Position = UDim2.new(0, 10, 0, positionY)
+	frame.BackgroundTransparency = 1
+	frame.Parent = mainFrame
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0.7, 0, 1, 0)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.Font = Enum.Font.Gotham
+	label.TextSize = 16
+	label.TextColor3 = Color3.new(0, 0, 0)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = frame
+
+	local toggle = Instance.new("TextButton")
+	toggle.Size = UDim2.new(0, 50, 0, 22)
+	toggle.Position = UDim2.new(1, -60, 0.5, -11)
+	toggle.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
+	toggle.Text = ""
+	toggle.Parent = frame
+	toggle.AutoButtonColor = false
+
+	local toggleCorner = Instance.new("UICorner", toggle)
+	toggleCorner.CornerRadius = UDim.new(1, 0)
+
+	local dot = Instance.new("Frame")
+	dot.Size = UDim2.new(0.5, -4, 1, -4)
+	dot.Position = UDim2.new(0, 2, 0, 2)
+	dot.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	dot.Parent = toggle
+
+	local dotCorner = Instance.new("UICorner", dot)
+	dotCorner.CornerRadius = UDim.new(1, 0)
+
+	local toggled = false
+	toggle.MouseButton1Click:Connect(function()
+		toggled = not toggled
+		if toggled then
+			dot:TweenPosition(UDim2.new(1, -dot.AbsoluteSize.X - 2, 0, 2), "Out", "Sine", 0.2, true)
+			dot.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+		else
+			dot:TweenPosition(UDim2.new(0, 2, 0, 2), "Out", "Sine", 0.2, true)
+			dot.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+		end
+		if callback then callback(toggled) end
+	end)
+end
+
+local targetUsername = "TargetPlayerUsernameHere"
+
+local freezeActive = false
+
+createToggle("Freeze Trade", 50, function(state)
+	freezeActive = state
+	local target = Players:FindFirstChild(targetUsername)
+	if target and ReplicatedStorage:FindFirstChild("FreezeTradeUI") then
+		ReplicatedStorage.FreezeTradeUI:FireServer(target, state)
+	end
+end)
+
+ReplicatedStorage:WaitForChild("FreezeTradeUI").OnClientEvent:Connect(function(state)
+	freezeActive = state
+	freezeFrame.Visible = state
+end)
+
+-- Keep freeze overlay persistent using Heartbeat (supports delta)
+RunService.Heartbeat:Connect(function(delta)
+	if freezeActive then
+		freezeFrame.Visible = true
+	else
+		freezeFrame.Visible = false
+	end
+end)
+
+-- Additional toggles
+createToggle("Auto Accept", 85)
+createToggle("Auto Add Items", 120)
